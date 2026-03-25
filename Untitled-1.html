@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Number Counting Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+        .popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        .hidden {
+            display: none;
+        }
+        #countdown {
+            font-size: 48px;
+            color: red;
+        }
+        #game {
+            text-align: center;
+        }
+        #problem {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+        #answer {
+            font-size: 24px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        #result {
+            font-size: 24px;
+            margin-top: 20px;
+        }
+        #score, #timer {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="start-popup" class="popup">
+        <h1>เกมนับเลขโดย Redboy Vibe Code</h1>
+        <div>
+            <label for="time-select">เลือกเวลา (วินาที):</label>
+            <select id="time-select">
+                <option value="60">60</option>
+                <option value="120">120</option>
+                <option value="300">300</option>
+            </select>
+        </div>
+        <div>
+            <label for="difficulty-select">เลือกระดับความยาก:</label>
+            <select id="difficulty-select">
+                <option value="easy">ง่าย (บวก ลบ)</option>
+                <option value="medium">ปานกลาง (บวก ลบ คูณ)</option>
+                <option value="hard">ยาก (บวก ลบ คูณ หาร)</option>
+            </select>
+        </div>
+        <button id="start-btn">Start</button>
+    </div>
+    <div id="countdown" class="hidden">3</div>
+    <div id="game" class="hidden">
+        <div id="score">คะแนน: 0</div>
+        <div id="timer">เวลา: 60</div>
+        <div id="problem"></div>
+        <input type="text" id="answer" placeholder="พิมพ์คำตอบ">
+        <br>
+        <button id="submit">Submit</button>
+        <div id="result"></div>
+    </div>
+    <script>
+        const startPopup = document.getElementById('start-popup');
+        const countdown = document.getElementById('countdown');
+        const game = document.getElementById('game');
+        const startBtn = document.getElementById('start-btn');
+        const problemDiv = document.getElementById('problem');
+        const answerInput = document.getElementById('answer');
+        const submitBtn = document.getElementById('submit');
+        const resultDiv = document.getElementById('result');
+        const scoreDiv = document.getElementById('score');
+        const timerDiv = document.getElementById('timer');
+        const timeSelect = document.getElementById('time-select');
+        const difficultySelect = document.getElementById('difficulty-select');
+        let correctAnswer;
+        let score = 0;
+        let timeLeft;
+        let timerInterval;
+        let selectedTime;
+        let difficulty;
+
+        startBtn.addEventListener('click', () => {
+            selectedTime = parseInt(timeSelect.value);
+            difficulty = difficultySelect.value;
+            timeLeft = selectedTime;
+            score = 0;
+            scoreDiv.textContent = `คะแนน: ${score}`;
+            timerDiv.textContent = `เวลา: ${timeLeft}`;
+            startPopup.classList.add('hidden');
+            countdown.classList.remove('hidden');
+            let count = 3;
+            const interval = setInterval(() => {
+                countdown.textContent = count;
+                count--;
+                if (count < 0) {
+                    clearInterval(interval);
+                    countdown.classList.add('hidden');
+                    game.classList.remove('hidden');
+                    generateProblem();
+                    startTimer();
+                }
+            }, 1000);
+        });
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDiv.textContent = `เวลา: ${timeLeft}`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            game.classList.add('hidden');
+            resultDiv.textContent = `เกมจบ! คะแนนรวม: ${score}`;
+            resultDiv.style.color = 'blue';
+            // Show final score popup or something
+            const endPopup = document.createElement('div');
+            endPopup.className = 'popup';
+            endPopup.innerHTML = `
+                <h2>เกมจบ!</h2>
+                <p>คะแนนรวม: ${score}</p>
+                <button onclick="location.reload()">เล่นใหม่</button>
+            `;
+            document.body.appendChild(endPopup);
+        }
+
+        function generateProblem() {
+            let num1, num2, operation;
+            if (difficulty === 'easy') {
+                operation = Math.random() < 0.5 ? '+' : '-';
+            } else if (difficulty === 'medium') {
+                const ops = ['+', '-', '*'];
+                operation = ops[Math.floor(Math.random() * ops.length)];
+            } else {
+                const ops = ['+', '-', '*', '/'];
+                operation = ops[Math.floor(Math.random() * ops.length)];
+            }
+
+            if (operation === '+' || operation === '-') {
+                num1 = Math.floor(Math.random() * 99) + 1;
+                num2 = Math.floor(Math.random() * 99) + 1;
+                if (operation === '-' && num1 < num2) {
+                    [num1, num2] = [num2, num1];
+                }
+                correctAnswer = operation === '+' ? num1 + num2 : num1 - num2;
+            } else if (operation === '*') {
+                num1 = Math.floor(Math.random() * 12) + 1; // 1-12
+                num2 = Math.floor(Math.random() * 12) + 1; // 1-12
+                correctAnswer = num1 * num2;
+            } else if (operation === '/') {
+                const divisors = [2, 3, 4, 5];
+                num2 = divisors[Math.floor(Math.random() * divisors.length)];
+                num1 = num2 * (Math.floor(Math.random() * 10) + 1); // ผลคูณเพื่อให้หารลงตัว
+                correctAnswer = num1 / num2;
+            }
+            problemDiv.textContent = `${num1} ${operation} ${num2}`;
+        }
+
+        submitBtn.addEventListener('click', () => {
+            const userAnswer = parseFloat(answerInput.value);
+            if (userAnswer === correctAnswer) {
+                resultDiv.textContent = 'ถูกต้อง!';
+                resultDiv.style.color = 'green';
+                score++;
+                scoreDiv.textContent = `คะแนน: ${score}`;
+            } else {
+                resultDiv.textContent = `ผิด! คำตอบคือ ${correctAnswer}`;
+                resultDiv.style.color = 'red';
+            }
+            // Clear input
+            answerInput.value = '';
+            // Generate new problem after a delay
+            setTimeout(() => {
+                resultDiv.textContent = '';
+                generateProblem();
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
